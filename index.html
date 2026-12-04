@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WordDuel" />
+  <meta name="theme-color" content="#0e2a58" />
+  <link rel="apple-touch-icon" href="assets/icon-180.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <title>WordDuel — Мэтч-словарь (Pixel Edition)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-[100dvh] flex flex-col pixel-sky" style="padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); overscroll-behavior-y: none;">
+  <!-- Damage Edge Vignette Overlay -->
+  <div id="damage-vignette" class="hidden fixed inset-0 z-50 pointer-events-none" style="box-shadow: inset 0 0 95px 34px rgba(220, 38, 38, 0.62), inset 0 0 24px 6px rgba(239, 68, 68, 0.45); background: radial-gradient(circle at center, transparent 52%, rgba(185, 28, 28, 0.22) 100%);"></div>
+
+  <!-- Success Blue Edge Vignette Overlay -->
+  <div id="success-vignette" class="hidden fixed inset-0 z-50 pointer-events-none" style="box-shadow: inset 0 0 95px 34px rgba(56, 189, 248, 0.62), inset 0 0 24px 6px rgba(59, 130, 246, 0.45); background: radial-gradient(circle at center, transparent 52%, rgba(37, 99, 235, 0.2) 100%);"></div>
+
+  <!-- Center Sword Slash Overlay -->
+  <div id="slash-overlay" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center">
+    <div class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+      <!-- Smooth Translucent Slash Arc & Sparks -->
+      <svg id="slash-arc-svg" viewBox="0 0 64 64" class="absolute inset-0 w-full h-full">
+        <defs>
+          <linearGradient id="slashGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.15"/>
+            <stop offset="45%" stop-color="#fda4af" stop-opacity="0.85"/>
+            <stop offset="55%" stop-color="#ffffff" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#e11d48" stop-opacity="0.25"/>
+          </linearGradient>
+        </defs>
+        <path d="M10 52 Q26 26 54 10 Q38 34 14 56 Z" fill="url(#slashGrad)"/>
+        <path d="M14 50 Q30 28 50 14" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.85"/>
+        <circle cx="18" cy="24" r="2" fill="#fde047" opacity="0.85"/>
+        <circle cx="46" cy="42" r="2" fill="#fde047" opacity="0.85"/>
+        <circle cx="34" cy="14" r="1.5" fill="#fda4af" opacity="0.8"/>
+      </svg>
+
+      <!-- Smooth Illustrated Broadsword -->
+      <svg id="slash-sword-svg" viewBox="0 0 64 64" class="w-40 h-40 sm:w-48 sm:h-48 drop-shadow-[0_6px_14px_rgba(244,63,94,0.45)]">
+        <defs>
+          <linearGradient id="bladeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.9"/>
+            <stop offset="50%" stop-color="#e2e8f0" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.98"/>
+          </linearGradient>
+        </defs>
+        <path d="M22 36 L50 8 L56 8 L56 14 L28 42 Z" fill="url(#bladeGrad)" stroke="#1e293b" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M25 39 L53 11" stroke="#fda4af" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+        <path d="M16 32 L32 48 L29 51 L13 35 Z" fill="#fbbf24" stroke="#78350f" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M11 49 L20 40 L24 44 L15 53 Z" fill="#78350f" stroke="#451a03" stroke-width="1.4" stroke-linejoin="round"/>
+        <circle cx="12" cy="52" r="3.5" fill="#fbbf24" stroke="#78350f" stroke-width="1.4"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Combo Announcer Overlay -->
+  <div id="announcer-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-6 py-3 rounded-2xl border border-white/30 shadow-2xl text-center min-w-[220px]">
+    <div id="announcer-text" class="font-pixel-title text-base sm:text-xl text-white drop-shadow"></div>
+  </div>
+  <div id="fx-particles-layer" class="fixed inset-0 z-50 pointer-events-none overflow-hidden"></div>
+  <!-- Match Start Countdown Overlay (Enemy Intro -> 3, 2, 1, Поехали!) -->
+  <div id="countdown-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+    <div id="countdown-enemy-intro" class="hidden flex flex-col items-center gap-3 enemy-intro-pop">
+      <div class="text-xs uppercase tracking-widest font-bold text-rose-300">Противник в этом раунде</div>
+      <div id="countdown-enemy-avatar" class="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-sky-950/75 border-2 border-rose-400/60 shadow-[0_0_28px_rgba(244,63,94,0.35)] flex items-center justify-center p-2"></div>
+      <div>
+        <div id="countdown-enemy-name" class="font-pixel-title text-xl sm:text-2xl text-amber-300 drop-shadow-[0_3px_10px_rgba(0,0,0,0.6)]"></div>
+        <div id="countdown-enemy-meta" class="text-xs sm:text-sm text-sky-200 mt-1 font-semibold"></div>
+      </div>
+    </div>
+    <div id="countdown-label" class="font-pixel-title text-6xl sm:text-7xl text-amber-300 drop-shadow-[0_6px_24px_rgba(251,191,36,0.6)]">3</div>
+    <div id="countdown-sub" class="text-sm sm:text-base text-sky-200 mt-3 font-semibold">Приготовьтесь к раунду...</div>
+  </div>
+
+  <!-- Match End Enemy Outro Overlay -->
+  <div id="match-end-enemy-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+    <div id="match-end-enemy-card" class="relative flex flex-col items-center gap-3">
+      <div class="relative w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-sky-950/75 border-2 border-white/25 shadow-2xl flex items-center justify-center p-2">
+        <div id="match-end-enemy-avatar" class="w-full h-full flex items-center justify-center"></div>
+        <svg id="match-end-slash-svg" viewBox="0 0 100 100" class="hidden absolute inset-0 w-full h-full pointer-events-none">
+          <line x1="14" y1="14" x2="86" y2="86" stroke="#f43f5e" stroke-width="9" stroke-linecap="round" class="enemy-slash-line" />
+          <line x1="86" y1="14" x2="14" y2="86" stroke="#f43f5e" stroke-width="9" stroke-linecap="round" class="enemy-slash-line" style="animation-delay:0.12s;" />
+        </svg>
+      </div>
+      <div id="match-end-enemy-caption" class="font-pixel-title text-lg sm:text-xl text-amber-300 drop-shadow-[0_3px_10px_rgba(0,0,0,0.6)]"></div>
+    </div>
+  </div>
+
+  <!-- Header (2 clean rows with larger control buttons) -->
+  <header class="sticky top-0 z-30 bg-sky-900/55 backdrop-blur-md border-b border-white/15">
+    <div class="max-w-3xl mx-auto px-3 sm:px-5 py-2.5 space-y-2">
+      <!-- Row 1: Brand + Profile Counters -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 bg-sky-800/70 border border-white/20 rounded-xl shadow-md flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 24 24" class="w-6 h-6">
+              <path d="M10 14 L19 5 L20 4 L19 7 L12 16 Z" fill="rgba(125,211,252,0.9)" stroke="#e0f2fe" stroke-width="1" stroke-linejoin="round"/>
+              <path d="M8 12 L14 18" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+              <path d="M5 19 L10 14" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-pixel-title text-base sm:text-lg text-amber-300 truncate drop-shadow-[0_2px_0_rgba(9,13,28,0.6)]">WordDuel</h1>
+            <p class="text-[11px] sm:text-xs text-sky-100 leading-tight truncate">wordduel — победи их всех интеллектом</p>
+          </div>
+        </div>
+
+        <div id="hdr-stats-pills" class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1 bg-amber-950/60 border border-amber-400/30 text-amber-300 px-2.5 py-1 text-xs sm:text-sm font-bold rounded-full" title="Текущий опыт (XP)">
+            <span>⚡</span>
+            <span id="hdr-xp">0</span>
+          </div>
+          <div class="flex items-center gap-1 bg-yellow-950/60 border border-yellow-400/30 rounded-full text-yellow-300 px-2.5 py-1 text-xs sm:text-sm font-bold" title="Монетки для магазина">
+            <span>🪙</span>
+            <span id="hdr-coins">0</span>
+          </div>
+          <div class="flex items-center gap-1 bg-emerald-950/60 border border-emerald-400/30 text-emerald-300 px-2.5 py-1 text-xs sm:text-sm font-bold rounded-full" title="Победы">
+            <span>🏆</span>
+            <span id="hdr-wins">0</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-1 bg-sky-950/50 border border-white/20 text-slate-200 px-2.5 py-1 text-xs sm:text-sm font-bold rounded-full" title="Сыграно матчей">
+            <span>🎮</span>
+            <span id="hdr-matches">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Larger Audio & Help Controls -->
+      <div class="flex items-center gap-2 pt-1 border-t border-white/10">
+        <button id="btn-open-welcome" type="button" class="px-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-sky-800/55 hover:bg-sky-700/65 text-sky-100 px-3.5 py-2 text-xs sm:text-sm font-bold" title="Правила игры">
+          <span>❓</span>
+          <span>Правила</span>
+        </button>
+        <button id="btn-toggle-sound" type="button" class="px-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-sky-800/55 hover:bg-sky-700/65 text-amber-300 px-3.5 py-2 text-xs sm:text-sm font-bold" title="Включить / выключить весь звук">
+          <span id="sound-icon">🔊</span>
+          <span>Звук</span>
+        </button>
+        <button id="btn-toggle-music-mute" type="button" class="px-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-sky-800/55 hover:bg-sky-700/65 text-sky-100 px-3.5 py-2 text-xs sm:text-sm font-bold" title="Включить / выключить только фоновую музыку">
+          <span id="music-mute-icon">🎵</span>
+          <span>Музыка</span>
+        </button>
+        <button id="btn-toggle-bgm-mode" type="button" class="hidden px-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-teal-700/65 hover:bg-teal-600/75 text-amber-200 px-3.5 py-2 text-xs sm:text-sm font-bold" title="Переключить саундтрек">
+          <span id="bgm-mode-icon">🎄</span>
+          <span>Трек</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- New Year Festive Garland & Baubles (visible in theme-newyear) -->
+  <div id="ny-garland" class="relative z-20 w-full overflow-hidden pointer-events-none select-none -mt-1">
+    <svg viewBox="0 0 1200 58" preserveAspectRatio="none" class="w-full h-12 sm:h-14 drop-shadow-md">
+      <!-- Pine garland swags -->
+      <path d="M0,4 Q150,36 300,6 Q450,36 600,6 Q750,36 900,6 Q1050,36 1200,4" fill="none" stroke="#14532d" stroke-width="10" stroke-linecap="round"/>
+      <path d="M0,4 Q150,36 300,6 Q450,36 600,6 Q750,36 900,6 Q1050,36 1200,4" fill="none" stroke="#22c55e" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>
+      <!-- Glowing garland lights -->
+      <circle cx="75" cy="18" r="5" fill="#fde047" class="ny-bulb"/>
+      <circle cx="150" cy="24" r="5" fill="#f43f5e" class="ny-bulb" style="animation-delay:0.3s"/>
+      <circle cx="225" cy="18" r="5" fill="#38bdf8" class="ny-bulb" style="animation-delay:0.6s"/>
+      <circle cx="375" cy="18" r="5" fill="#f43f5e" class="ny-bulb" style="animation-delay:0.2s"/>
+      <circle cx="450" cy="24" r="5" fill="#fde047" class="ny-bulb" style="animation-delay:0.5s"/>
+      <circle cx="525" cy="18" r="5" fill="#a855f7" class="ny-bulb" style="animation-delay:0.8s"/>
+      <circle cx="675" cy="18" r="5" fill="#38bdf8" class="ny-bulb" style="animation-delay:0.1s"/>
+      <circle cx="750" cy="24" r="5" fill="#f43f5e" class="ny-bulb" style="animation-delay:0.4s"/>
+      <circle cx="825" cy="18" r="5" fill="#fde047" class="ny-bulb" style="animation-delay:0.7s"/>
+      <circle cx="975" cy="18" r="5" fill="#a855f7" class="ny-bulb" style="animation-delay:0.3s"/>
+      <circle cx="1050" cy="24" r="5" fill="#fde047" class="ny-bulb" style="animation-delay:0.6s"/>
+      <circle cx="1125" cy="18" r="5" fill="#f43f5e" class="ny-bulb" style="animation-delay:0.9s"/>
+      <!-- Hanging Christmas baubles (шарики) -->
+      <line x1="150" y1="24" x2="150" y2="38" stroke="#fde047" stroke-width="1.5"/>
+      <circle cx="150" cy="44" r="9" fill="#ef4444" stroke="#fef08a" stroke-width="1.5"/>
+      <circle cx="147" cy="41" r="2.5" fill="rgba(255,255,255,0.65)"/>
+
+      <line x1="450" y1="24" x2="450" y2="38" stroke="#fde047" stroke-width="1.5"/>
+      <circle cx="450" cy="44" r="9" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/>
+      <circle cx="447" cy="41" r="2.5" fill="rgba(255,255,255,0.7)"/>
+
+      <line x1="750" y1="24" x2="750" y2="38" stroke="#fde047" stroke-width="1.5"/>
+      <circle cx="750" cy="44" r="9" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+      <circle cx="747" cy="41" r="2.5" fill="rgba(255,255,255,0.7)"/>
+
+      <line x1="1050" y1="24" x2="1050" y2="38" stroke="#fde047" stroke-width="1.5"/>
+      <circle cx="1050" cy="44" r="9" fill="#ec4899" stroke="#fef08a" stroke-width="1.5"/>
+      <circle cx="1047" cy="41" r="2.5" fill="rgba(255,255,255,0.65)"/>
+    </svg>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Main Content -->
+  <main class="relative z-10 flex-1 max-w-3xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6">
+    <!-- VIEW 1: HOME (CLEAN & LARGE BUTTONS) -->
+    <section id="view-home" class="space-y-6">
+      <!-- Hero & Progress Card -->
+      <div class="px-panel p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <!-- Hero Avatar -->
+            <button id="btn-avatar-preview" type="button" class="w-16 h-16 bg-sky-950/45 hover:bg-sky-800/50 border border-white/15 rounded-2xl shadow-lg flex items-center justify-center shrink-0 relative cursor-pointer transition-colors" title="Нажмите, чтобы настроить героя">
+              <div id="home-avatar-sprite" class="w-16 h-16 flex items-center justify-center"></div>
+              <span id="avatar-level-badge" class="absolute -bottom-1.5 -right-1.5 bg-amber-400 text-[#090d1c] border border-white/25 rounded-lg text-[10px] font-extrabold px-1.5 leading-tight">Ур.1</span>
+            </button>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <h2 id="hero-name-display" class="font-pixel-title text-xl sm:text-2xl text-white truncate drop-shadow-[0_2px_0_rgba(9,13,28,0.6)]">Странник</h2>
+                <button id="btn-edit-hero-name" type="button" class="text-xs px-2 py-1 rounded-lg bg-sky-950/40 hover:bg-sky-800/60 text-amber-300 border border-white/15 shrink-0" title="Изменить имя персонажа">✏️</button>
+              </div>
+              <div id="hero-name-edit-row" class="hidden flex items-center gap-1.5 mt-1">
+                <input id="input-hero-name" type="text" maxlength="20" placeholder="Имя героя..." class="w-36 sm:w-44 px-2.5 py-1 text-sm bg-sky-950/60 border border-amber-400/70 rounded-lg text-white focus:outline-none" />
+                <button id="btn-save-hero-name" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-xs font-bold">OK</button>
+              </div>
+              <p id="home-active-deck-subtitle" class="text-xs sm:text-sm text-indigo-100 mt-0.5 truncate">Колода: Основной словарь</p>
+            </div>
+          </div>
+          <div class="px-panel-inset flex flex-wrap items-center gap-2.5 text-xs sm:text-sm text-slate-200 px-3.5 py-2.5 shrink-0">
+            <div><span class="text-indigo-200">XP:</span> <strong id="stat-xp" class="text-amber-300">0</strong></div>
+            <span class="text-indigo-400/50">|</span>
+            <div><span class="text-indigo-200">Монеты:</span> <strong id="stat-coins" class="text-yellow-300">0</strong></div>
+            <span class="text-indigo-400/50">|</span>
+            <div><span class="text-indigo-200">Победы:</span> <strong id="stat-wins" class="text-emerald-300">0</strong></div>
+            <span class="text-indigo-400/50">|</span>
+            <div><span class="text-indigo-200">Матчи:</span> <strong id="stat-matches" class="text-white">0</strong></div>
+            <span class="text-indigo-400/50">|</span>
+            <div><span class="text-indigo-200">Стрик:</span> <strong id="stat-streak" class="text-orange-300">1 дн.</strong></div>
+          </div>
+        </div>
+
+        <!-- Progress bar X / 20 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs sm:text-sm font-semibold">
+            <span class="text-indigo-100">Прогресс до открытия баттлов</span>
+            <span id="progress-label" class="font-bold text-amber-300">0 / 20 слов</span>
+          </div>
+          <div class="w-full h-3.5 bg-sky-950/45 border border-white/15 rounded-full p-0.5 overflow-hidden">
+            <div id="progress-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <p id="progress-hint" class="text-xs text-indigo-100"></p>
+          <div id="deck-cycle-row" class="hidden flex items-center justify-between gap-2 pt-1 text-xs text-indigo-100">
+            <span id="deck-cycle-info"></span>
+            <button id="btn-reshuffle-deck" type="button" class="px-btn px-2.5 py-1 bg-sky-800/50 hover:bg-sky-700/60 text-amber-300 text-[11px] font-bold">
+              ♻️ Перемешать со сбросом
+            </button>
+          </div>
+        </div>
+
+        <!-- Large Primary Battle & Match Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <button id="btn-solo-match" type="button" class="px-btn w-full flex flex-col items-center justify-center px-5 py-4 sm:py-5 font-bold text-base sm:text-lg">
+            <span class="flex items-center gap-2">
+              <span class="text-xl">🎯</span>
+              <span>Соло-мэтч (10 пар)</span>
+            </span>
+            <span id="solo-subtext" class="text-xs font-normal mt-1"></span>
+          </button>
+
+          <button id="btn-battles" type="button" class="px-btn w-full flex flex-col items-center justify-center px-5 py-4 sm:py-5 font-bold text-base sm:text-lg">
+            <span class="flex items-center gap-2">
+              <span id="battle-icon" class="text-xl">🔒</span>
+              <span>Баттлы</span>
+            </span>
+            <span id="battle-subtext" class="text-xs font-normal mt-1"></span>
+          </button>
+        </div>
+
+        <!-- Large Campaign Mode Button -->
+        <button id="btn-open-campaign" type="button" class="px-btn w-full py-4 px-5 bg-emerald-600/65 hover:bg-emerald-500/75 text-white flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">🗺️</span>
+            <div class="text-left">
+              <div class="text-base sm:text-lg font-bold">Кампании (3 тематики)</div>
+              <div class="text-xs text-emerald-100">Книжная лексика · Продвинутый английский · Мир моды (1 700+ слов)</div>
+            </div>
+          </div>
+          <span id="home-campaign-stage" class="text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-sky-950/50 text-amber-300 border border-white/15">Этап 1</span>
+        </button>
+
+        <!-- Large Dictionary Tab Button -->
+        <button id="btn-open-dictionary" type="button" class="px-btn w-full py-4 px-5 bg-indigo-600/65 hover:bg-indigo-500/80 text-white flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">📚</span>
+            <div class="text-left">
+              <div class="text-base sm:text-lg font-bold">Словари и колоды</div>
+              <div class="text-xs text-indigo-100">Выбор колоды, добавление слов, демо-наборы</div>
+            </div>
+          </div>
+          <span id="home-dict-badge" class="text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-sky-950/50 text-amber-300 border border-white/15">0 слов</span>
+        </button>
+      </div>
+
+      <!-- Inventory & Hero Menu Card (Larger Buttons) -->
+      <div class="px-panel p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-pixel-title text-sm sm:text-base text-amber-300">Инвентарь и мир</h3>
+            <p class="text-xs text-indigo-100 mt-0.5">Предметы в бою · +1 случайный предмет за победу</p>
+          </div>
+<span class="text-[11px] text-amber-200 font-semibold px-2.5 py-1 rounded-full bg-sky-950/40 border border-white/10">Редкий дроп</span>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="px-panel-inset p-3 flex flex-col items-center text-center gap-1">
+            <div class="text-2xl">🧪</div>
+            <div class="text-xs sm:text-sm font-bold text-rose-300">Зелье</div>
+            <div class="text-[11px] text-indigo-100 leading-tight">+1 сердечко</div>
+            <div class="text-xs sm:text-sm font-bold text-amber-300 mt-0.5">×<span id="home-inv-heal">0</span></div>
+          </div>
+          <div class="px-panel-inset p-3 flex flex-col items-center text-center gap-1">
+            <div class="text-2xl">🛡️</div>
+            <div class="text-xs sm:text-sm font-bold text-sky-300">Щит</div>
+            <div class="text-[11px] text-indigo-100 leading-tight">Блок ошибки</div>
+            <div class="text-xs sm:text-sm font-bold text-amber-300 mt-0.5">×<span id="home-inv-shield">0</span></div>
+          </div>
+          <div class="px-panel-inset p-3 flex flex-col items-center text-center gap-1">
+            <div class="text-2xl">🔀</div>
+            <div class="text-xs sm:text-sm font-bold text-emerald-300">Шаффл</div>
+            <div class="text-[11px] text-indigo-100 leading-tight">Смена пары</div>
+            <div class="text-xs sm:text-sm font-bold text-amber-300 mt-0.5">×<span id="home-inv-shuffle">0</span></div>
+          </div>
+        </div>
+
+        <!-- Navigation Grid (2x2 large buttons) -->
+        <div class="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <button id="btn-open-shop" type="button" class="px-btn px-4 py-4 bg-amber-600/65 hover:bg-amber-500/75 text-white cursor-pointer flex items-center gap-3 text-left">
+            <span class="text-2xl">🛒</span>
+            <div>
+              <div class="text-sm sm:text-base font-bold text-white">Магазин</div>
+              <div id="shop-badge-count" class="text-[11px] text-amber-100 font-semibold">Открыть лавку</div>
+            </div>
+          </button>
+          <button id="btn-open-customization" type="button" class="px-btn px-4 py-4 bg-indigo-600/60 hover:bg-indigo-500/75 text-white cursor-pointer flex items-center gap-3 text-left">
+            <span class="text-2xl">🎨</span>
+            <div>
+              <div class="text-sm sm:text-base font-bold text-white">Кастомизация</div>
+              <div id="custom-active-name" class="text-[11px] text-amber-300 font-semibold">Парень</div>
+            </div>
+          </button>
+          <button id="btn-open-pantry" type="button" class="px-btn px-4 py-4 bg-teal-700/55 hover:bg-teal-600/65 text-white cursor-pointer flex items-center gap-3 text-left">
+            <span class="text-2xl">🏆</span>
+            <div>
+              <div class="text-sm sm:text-base font-bold text-white">Кладовая</div>
+              <div id="pantry-badge-count" class="text-[11px] text-amber-200 font-semibold">Трофеев: 0</div>
+            </div>
+          </button>
+          <button id="btn-open-achievements" type="button" class="px-btn px-4 py-4 bg-violet-700/55 hover:bg-violet-600/65 text-white cursor-pointer flex items-center gap-3 text-left">
+            <span class="text-2xl">🏅</span>
+            <div>
+              <div class="text-sm sm:text-base font-bold text-white">Достижения</div>
+              <div id="ach-badge-count" class="text-[11px] text-amber-200 font-semibold">0 / 20</div>
+            </div>
+          </button>
+        </div>
+
+        <div id="storage-warning-banner" class="hidden px-panel-inset p-3 border border-amber-400/45 bg-amber-950/50 text-xs text-amber-100 leading-relaxed">
+          ⚠️ <strong>В этом окне (например, Google Диск) браузер блокирует автосохранение.</strong> Чтобы прогресс сохранялся и работал полный экран на iPhone, выложите файл на <span class="text-amber-300 font-bold">Tiiny Host</span> или <span class="text-amber-300 font-bold">Netlify Drop</span> и откройте ссылку в Safari.
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+          <span class="text-[11px] text-sky-200/80">Резервная копия прогресса:</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-export-save" type="button" class="px-btn px-3 py-1.5 bg-sky-800/60 hover:bg-sky-700/70 text-sky-100 text-xs font-bold">
+              💾 Экспорт
+            </button>
+            <button id="btn-import-save" type="button" class="px-btn px-3 py-1.5 bg-sky-800/60 hover:bg-sky-700/70 text-sky-100 text-xs font-bold">
+              📂 Импорт
+            </button>
+            <input id="input-import-save" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1A: CAMPAIGN THEMES HUB -->
+    <section id="view-campaign" class="hidden space-y-5">
+      <div class="px-panel p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-campaign-back" type="button" class="px-btn inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-slate-100 bg-sky-700/45 hover:bg-sky-600/55 px-3 py-1.5">
+            ← На главную
+          </button>
+          <span id="campaign-total-badge" class="text-xs font-bold px-3 py-1 bg-emerald-950/60 text-emerald-300 border border-emerald-400/30 rounded-full">
+            Пройдено этапов: 0
+          </span>
+        </div>
+
+        <div>
+          <h2 class="font-pixel-title text-lg sm:text-xl text-amber-300 drop-shadow-[0_2px_0_#090d1c]">Выберите кампанию</h2>
+          <p class="text-xs sm:text-sm text-indigo-200 mt-1">У каждой кампании свой пул от 500 до 700 слов, отдельный прогресс этапов и затаившиеся слова-ошибки.</p>
+        </div>
+
+        <div id="campaign-themes-grid" class="grid grid-cols-1 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 1B: DICTIONARY & DECKS TAB -->
+    <section id="view-dictionary" class="hidden space-y-5">
+      <div class="px-panel p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-dict-back" type="button" class="px-btn inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-slate-100 bg-sky-700/45 hover:bg-sky-600/55 px-3 py-1.5">
+            ← На главную
+          </button>
+          <span class="text-xs font-bold px-2.5 py-1 bg-sky-950/45 text-amber-300 border border-white/15 rounded-xl">
+            📚 Управление словарями
+          </span>
+        </div>
+
+        <!-- Decks / Dictionaries Switcher -->
+        <div class="px-panel-inset p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-1.5">
+              <span>📚</span>
+              <span>Колоды (словари)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-rename-deck" type="button" class="px-btn px-2.5 py-1 bg-sky-700/45 hover:bg-sky-600/55 text-slate-100 text-xs font-semibold" title="Переименовать текущую колоду">✏️</button>
+              <button id="btn-delete-deck" type="button" class="px-btn px-2.5 py-1 bg-[#471928] hover:bg-[#5e2236] text-rose-200 text-xs font-semibold" title="Удалить текущую колоду">🗑️</button>
+              <button id="btn-new-deck" type="button" class="px-btn px-3 py-1 bg-indigo-600/75 hover:bg-indigo-500/85 text-white text-xs font-bold">＋ Новая колода</button>
+            </div>
+          </div>
+          <div id="decks-tabs" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Dictionary Management Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btn-open-add" type="button" class="px-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600/75 hover:bg-indigo-500/85 text-white text-sm font-bold">
+            <span>＋</span>
+            <span>Добавить слово</span>
+          </button>
+          <button id="btn-load-demo" type="button" class="px-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-sky-700/45 hover:bg-sky-600/55 text-slate-100 text-sm font-semibold">
+            <span>📦</span>
+            <span id="btn-load-demo-label">Загрузить мой словарь</span>
+          </button>
+          <button id="btn-load-verbs" type="button" class="px-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600/65 hover:bg-emerald-500/75 text-white text-sm font-semibold">
+            <span>📖</span>
+            <span>Неправильные глаголы (75)</span>
+          </button>
+          <button id="btn-load-flower" type="button" class="px-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-pink-600/65 hover:bg-pink-500/75 text-white text-sm font-semibold">
+            <span>🌸</span>
+            <span>для Цветочка (85)</span>
+          </button>
+          <button id="btn-load-bot-dict" type="button" class="px-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-cyan-600/65 hover:bg-cyan-500/75 text-white text-sm font-semibold">
+            <span>🤖</span>
+            <span>Словарь для ботов (100)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Word List Card -->
+      <div class="px-panel p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="font-pixel-title text-xs sm:text-sm text-white flex items-center gap-2">
+            <span>Список слов</span>
+            <span id="words-count-badge" class="font-sans text-xs font-bold px-2 py-0.5 bg-sky-950/45 border border-white/15 rounded-xl text-amber-300">0</span>
+          </h3>
+          <div class="relative w-full sm:w-64">
+            <input id="search-words" type="text" placeholder="Поиск по слову или переводу..." class="w-full pl-3 pr-8 py-2 text-sm bg-sky-950/45 border border-white/15 rounded-xl text-white placeholder-indigo-300/60 focus:outline-none focus:border-amber-400" />
+            <button id="btn-clear-search" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-indigo-300 hover:text-white text-xs px-1" aria-label="Очистить поиск">✕</button>
+          </div>
+        </div>
+
+        <div id="words-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SOLO MATCH -->
+    <section id="view-match" class="hidden space-y-4">
+      <!-- Match HUD -->
+      <div class="px-panel p-3.5 sm:p-4">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-exit-match" type="button" class="px-btn inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-slate-100 bg-sky-700/45 hover:bg-sky-600/55 px-3 py-1.5">
+            ← В словарь
+          </button>
+
+          <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Pixel Hearts -->
+            <div id="match-hearts" class="flex items-center gap-1" aria-label="Сердечки"></div>
+            <!-- Pairs counter -->
+            <div class="px-panel-inset text-xs sm:text-sm font-bold text-amber-300 px-2.5 py-1">
+              Пары: <span id="match-pairs-count">0</span> / <span id="match-pairs-total">10</span>
+            </div>
+            <!-- Combo -->
+            <div id="match-combo-badge" class="hidden text-xs font-bold text-amber-950 bg-amber-400 border border-white/15 rounded-xl px-2 py-0.5">
+              🔥 x<span id="match-combo">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Enemy Encounter Bar (Icon + x10 Heart Counter) -->
+        <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-2 px-panel-inset px-3 py-1.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <div id="enemy-avatar-box" class="w-8 h-8 rounded-lg bg-sky-950/35 border border-white/15 flex items-center justify-center shrink-0"></div>
+            <div class="min-w-0">
+              <div id="enemy-name" class="text-xs sm:text-sm font-bold text-rose-200 truncate">Вор</div>
+              <div id="enemy-role" class="text-[10px] text-indigo-200 truncate">Противник</div>
+            </div>
+          </div>
+          <div id="enemy-hearts" class="flex items-center gap-1 text-xs sm:text-sm font-extrabold text-rose-300 bg-rose-950/45 border border-rose-400/30 px-2.5 py-1 rounded-lg shrink-0">
+            ❤️ ×<span id="enemy-hp-text">10</span>
+          </div>
+        </div>
+
+        <!-- Battle Rival Bar (shown only in battle mode) -->
+        <div id="battle-hud" class="hidden mt-3 pt-3 border-t-2 border-[#12172e] space-y-1.5">
+          <div class="flex items-center justify-between text-xs sm:text-sm">
+            <span class="font-bold text-rose-300 flex items-center gap-1.5">
+              <span>⚔️</span>
+              <span id="rival-label">Соперник (Бот-дуэлянт)</span>
+            </span>
+            <div class="flex items-center gap-2">
+              <span id="rival-hearts" class="text-xs"></span>
+              <span class="font-bold text-white"><span id="rival-pairs">0</span> / 10</span>
+            </div>
+          </div>
+          <div class="w-full h-2.5 bg-sky-950/35 border border-white/15 rounded-full p-0.5 overflow-hidden">
+            <div id="rival-progress-bar" class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Terraria-style Item Hotbar -->
+        <div class="mt-3 pt-2.5 border-t-2 border-[#12172e] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="btn-use-heal" type="button" class="px-btn flex items-center gap-1.5 px-2.5 py-1.5 bg-[#3b1824] hover:bg-[#522132] text-rose-200 text-xs font-bold" title="Зелье лечения: +1 сердечко">
+              <span>🧪</span>
+              <span class="hidden sm:inline">Зелье</span>
+              <span class="text-amber-300">×<span id="match-inv-heal">0</span></span>
+            </button>
+            <button id="btn-use-shield" type="button" class="px-btn flex items-center gap-1.5 px-2.5 py-1.5 bg-[#162d47] hover:bg-[#1f3f63] text-sky-200 text-xs font-bold" title="Щит: защищает от следующей ошибки">
+              <span>🛡️</span>
+              <span class="hidden sm:inline">Щит</span>
+              <span class="text-amber-300">×<span id="match-inv-shield">0</span></span>
+            </button>
+            <button id="btn-use-shuffle" type="button" class="px-btn flex items-center gap-1.5 px-2.5 py-1.5 bg-[#12382c] hover:bg-[#194f3e] text-emerald-200 text-xs font-bold" title="Шаффл: заменяет одну незакрытую карточку и её перевод">
+              <span>🔀</span>
+              <span class="hidden sm:inline">Шаффл</span>
+              <span class="text-amber-300">×<span id="match-inv-shuffle">0</span></span>
+            </button>
+          </div>
+          <div id="shield-active-badge" class="hidden text-xs font-bold text-sky-200 bg-sky-800/80 border border-white/15 rounded-xl px-2.5 py-1">
+            🛡️ Щит активен
+          </div>
+        </div>
+
+        <!-- Feedback banner -->
+        <div id="match-feedback" class="mt-2.5 text-center text-xs sm:text-sm font-semibold min-h-[1.25rem] text-indigo-200">
+          Выберите слово и его значение в любом порядке
+        </div>
+      </div>
+
+      <!-- Matching Columns -->
+      <div class="grid grid-cols-2 gap-2.5 sm:gap-4 items-start">
+        <div class="space-y-2 min-w-0">
+          <div class="font-pixel-title text-[10px] sm:text-xs text-amber-300 px-1">Слова</div>
+          <div id="match-terms-col" class="space-y-2"></div>
+        </div>
+        <div class="space-y-2 min-w-0">
+          <div class="font-pixel-title text-[10px] sm:text-xs text-sky-300 px-1">Значения</div>
+          <div id="match-clues-col" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ROUND RESULTS -->
+    <section id="view-results" class="hidden">
+      <div class="px-panel p-6 sm:p-8 text-center space-y-5 max-w-lg mx-auto animate-pop">
+        <div id="res-emoji" class="text-5xl">🎉</div>
+        <div class="space-y-1.5">
+          <h2 id="res-title" class="font-pixel-title text-lg sm:text-xl text-amber-300 drop-shadow-[0_2px_0_#090d1c]">Победа!</h2>
+          <p id="res-subtitle" class="text-sm text-indigo-200"></p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 px-panel-inset p-3.5">
+          <div>
+            <div class="text-xs text-indigo-300 font-medium">Закрыто пар</div>
+            <div id="res-pairs" class="text-base sm:text-lg font-bold text-white mt-0.5">0 / 10</div>
+          </div>
+          <div>
+            <div class="text-xs text-indigo-300 font-medium">Сердечки</div>
+            <div id="res-hearts" class="text-base sm:text-lg font-bold text-rose-400 mt-0.5">0 / 3</div>
+          </div>
+          <div>
+            <div class="text-xs text-indigo-300 font-medium">Получено XP</div>
+            <div id="res-xp" class="text-base sm:text-lg font-bold text-amber-300 mt-0.5">+0</div>
+          </div>
+        </div>
+
+        <div id="res-xp-breakdown" class="text-xs sm:text-sm text-amber-200 bg-[#2a2210] border border-white/15 rounded-xl px-3 py-2"></div>
+
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button id="btn-play-again" type="button" class="px-btn flex-1 px-4 py-3 bg-indigo-600/75 hover:bg-indigo-500/85 text-white font-bold text-sm sm:text-base">
+            Играть еще раз
+          </button>
+          <button id="btn-results-home" type="button" class="px-btn flex-1 px-4 py-3 bg-sky-700/45 hover:bg-sky-600/55 text-slate-100 font-bold text-sm sm:text-base">
+            В словарь
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: BATTLES LOBBY -->
+    <section id="view-battles" class="hidden space-y-4">
+      <div class="px-panel p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-battles-back" type="button" class="px-btn inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-slate-100 bg-sky-700/45 hover:bg-sky-600/55 px-3 py-1.5">
+            ← В словарь
+          </button>
+          <span class="text-xs font-bold px-2.5 py-1 bg-emerald-700 text-emerald-100 border border-white/15 rounded-xl">
+            Баттлы открыты
+          </span>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-pixel-title text-base sm:text-lg text-rose-300 flex items-center gap-2 drop-shadow-[0_2px_0_#090d1c]">
+              <span>⚔️</span>
+              <span>Арена баттлов (v0.1)</span>
+            </h2>
+            <span class="text-[11px] font-bold px-2.5 py-1 bg-[#2a2210] text-amber-300 border border-white/15 rounded-xl">
+              🌐 Мультиплеер откроется позже
+            </span>
+          </div>
+          <p class="text-sm sm:text-base text-indigo-100">
+            Ваш личный пул: <strong id="battle-pool-count" class="text-amber-300">20</strong> слов. Вы готовы к дуэли!
+          </p>
+        </div>
+
+        <div class="px-panel-inset p-4 space-y-2 text-xs sm:text-sm text-indigo-100">
+          <div class="font-bold text-amber-300">Правила дуэли с ботом:</div>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>Раунд состоит из <strong>10 пар</strong> и <strong>3 сердечек</strong>.</li>
+            <li>Соперник-бот параллельно собирает свои пары в темпе выбранной сложности.</li>
+            <li>Побеждает тот, кто первым закроет все 10 пар (или останется в игре, если соперник потеряет все 3 сердечка).</li>
+          </ul>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs sm:text-sm font-bold text-amber-300">Выберите сложность бота:</div>
+          <div id="battle-difficulty-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <button id="btn-start-battle" type="button" class="px-btn w-full py-3.5 px-5 bg-rose-600/75 hover:bg-rose-500/85 text-white font-bold text-sm sm:text-base">
+          ⚔️ Начать баттл (10 пар)
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 5: CHARACTER CUSTOMIZATION -->
+    <section id="view-customization" class="hidden space-y-4">
+      <div class="px-panel p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-custom-back" type="button" class="px-btn inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-slate-100 bg-sky-700/45 hover:bg-sky-600/55 px-3 py-1.5">
+            ← В словарь
+          </button>
+          <span class="text-xs font-bold px-2.5 py-1 bg-indigo-900/80 text-amber-300 border border-white/15 rounded-xl">
+            Образ героя
+          </span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-panel-inset p-4">
+          <div class="flex items-center gap-4">
+            <div class="w-20 h-20 bg-[#0f1429] border border-white/15 rounded-2xl flex items-center justify-center shrink-0">
+              <div id="custom-live-preview" class="w-16 h-16 flex items-center justify-center"></div>
+            </div>
+            <div>
+              <h2 class="font-pixel-title text-lg sm:text-xl text-amber-300 drop-shadow-[0_2px_0_#090d1c]">Кастомизация героя</h2>
+              <p id="custom-live-summary" class="text-xs sm:text-sm text-indigo-200 mt-1">Выберите персонажа, фон, рамку и оформление меню</p>
+            </div>
+          </div>
+          <button id="btn-custom-to-shop" type="button" class="px-btn px-4 py-2 bg-amber-600/65 hover:bg-amber-500/75 text-white text-xs sm:text-sm font-bold shrink-0">
+            🛒 В магазин
+          </button>
+        </div>
+
+        <!-- Theme Customization -->
+        <div class="space-y-2">
+          <div class="text-xs sm:text-sm font-bold text-amber-300">Оформление меню и карточек</div>
+          <div id="theme-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- Character Selection -->
+        <div class="space-y-2">
+          <div class="text-xs sm:text-sm font-bold text-amber-300">Персонаж</div>
+          <div id="avatar-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+        </div>
+
+        <!-- Character Backgrounds -->
+        <div class="space-y-2">
+          <div class="text-xs sm:text-sm font-bold text-amber-300">Фоны персонажа</div>
+          <div id="bg-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- Character Frames -->
+        <div class="space-y-2">
+          <div class="text-xs sm:text-sm font-bold text-amber-300">Рамки персонажа</div>
+          <div id="frame-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- Hit Effects -->
+        <div class="space-y-2">
+          <div class="text-xs sm:text-sm font-bold text-amber-300">Эффект удара при угадывании</div>
+          <div id="hitfx-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- Announcers -->
+        <div class="space-y-2">
+          <div class="text-xs sm:text-sm font-bold text-amber-300">Анонсер комбо</div>
+          <div id="announcer-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: SHOP -->
+    <section id="view-shop" class="hidden space-y-4">
+      <div class="px-panel p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-shop-back" type="button" class="px-btn inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-slate-100 bg-sky-700/45 hover:bg-sky-600/55 px-3 py-1.5">
+            ← В словарь
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold px-2.5 py-1 bg-yellow-900/50 text-yellow-300 border border-yellow-400/30 rounded-xl">
+              🪙 <span id="shop-coins-balance">0</span>
+            </span>
+            <span class="text-xs font-bold px-2.5 py-1 bg-indigo-900/50 text-amber-300 border border-white/15 rounded-xl">
+              Ур. <span id="shop-level-badge">1</span>
+            </span>
+            <button id="btn-shop-show-all" type="button" class="px-btn px-3 py-1.5 bg-sky-700/55 hover:bg-sky-600/65 text-sky-100 text-xs font-bold">
+              👁️ Показать все
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="font-pixel-title text-lg sm:text-xl text-amber-300 drop-shadow-[0_2px_0_#090d1c]">Лавка приключенца</h2>
+          <p class="text-xs sm:text-sm text-indigo-200 mt-1">Новогодний ивент! Саундтрек и зимнее меню бесплатны, а герои, фоны, рамки, удары и темы открываются за монетки 🪙 и уровень.</p>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div id="shop-filters" class="flex flex-wrap gap-2"></div>
+
+        <!-- Shop Items Grid -->
+        <div id="shop-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 7B: PANTRY (TROPHIES) -->
+    <section id="view-pantry" class="hidden space-y-5">
+      <div class="px-panel p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-pantry-back" type="button" class="px-btn inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-slate-100 bg-sky-700/45 hover:bg-sky-600/55 px-3 py-1.5">
+            ← На главную
+          </button>
+          <span id="pantry-summary-pill" class="text-xs font-bold px-3 py-1 bg-teal-900/60 text-amber-300 border border-white/15 rounded-xl">
+            Собрано трофеев: 0
+          </span>
+        </div>
+
+        <div>
+          <h2 class="font-pixel-title text-lg sm:text-xl text-amber-300 drop-shadow-[0_2px_0_rgba(9,13,28,0.6)]">Кладовая трофеев</h2>
+          <p class="text-xs sm:text-sm text-indigo-100 mt-1">Здесь хранятся только добытые в бою трофеи уникальных противников. Кто встретится дальше — сюрприз!</p>
+        </div>
+
+        <div id="pantry-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 8: ACHIEVEMENTS -->
+    <section id="view-achievements" class="hidden space-y-5">
+      <div class="px-panel p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-ach-back" type="button" class="px-btn inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-slate-100 bg-sky-700/45 hover:bg-sky-600/55 px-3 py-1.5">
+            ← В словарь
+          </button>
+          <span id="ach-summary-pill" class="text-xs font-bold px-3 py-1 bg-violet-900/60 text-amber-300 border border-white/15 rounded-xl">
+            Открыто: 0 / 20
+          </span>
+        </div>
+
+        <div>
+          <h2 class="font-pixel-title text-lg sm:text-xl text-amber-300 drop-shadow-[0_2px_0_#090d1c]">Достижения</h2>
+          <p class="text-xs sm:text-sm text-indigo-200 mt-1">Собирай слова, побеждай в мэтчах и дуэлях, держи ежедневный стрик и заглядывай в лавку</p>
+        </div>
+
+        <div id="achievements-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Terraria Ground Footer -->
+  <div class="relative z-10 pixel-ground mt-6"></div>
+
+  <!-- MODAL: ONBOARDING HINT -->
+  <div id="onboarding-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="px-panel w-full max-w-md p-5 sm:p-6 space-y-4 animate-pop border-2 border-amber-400/50 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <div id="onboarding-icon" class="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl shrink-0">💡</div>
+        <h3 id="onboarding-title" class="font-pixel-title text-base sm:text-lg text-amber-300 leading-snug">Подсказка</h3>
+      </div>
+      <p id="onboarding-desc" class="text-xs sm:text-sm text-indigo-100 leading-relaxed"></p>
+      <div class="flex justify-end pt-1">
+        <button id="btn-onboarding-ok" type="button" class="px-btn px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-[#090d1c] text-xs sm:text-sm font-extrabold">
+          Ок, понятно!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: WELCOME PREVIEW -->
+  <div id="welcome-modal" class="fixed inset-0 z-50 bg-sky-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="px-panel w-full max-w-lg p-5 sm:p-6 space-y-4 animate-pop max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="font-pixel-title text-lg sm:text-xl text-amber-300 drop-shadow-[0_2px_0_#090d1c]">Добро пожаловать, странник!</h2>
+          <p class="text-xs sm:text-sm text-indigo-200 mt-1">Перед тобой <strong>WordDuel</strong> — игра для запоминания слов через быстрые мэтч-дуэли.</p>
+        </div>
+        <button id="btn-close-welcome" type="button" class="text-indigo-200 hover:text-white p-1 font-bold">✕</button>
+      </div>
+
+      <div class="px-panel-inset p-3.5 space-y-2 text-xs sm:text-sm text-indigo-100 leading-relaxed">
+        <div class="font-bold text-amber-300">Как играть:</div>
+        <p>Собирай личные словари и выбирай к каждому слову верный перевод в раундах на <strong>10 пар</strong>. У героя есть <strong>3 сердечка</strong>: верные ответы дают <strong>XP</strong>, монетки 🪙 и синюю вспышку, ошибки отнимают жизнь.</p>
+      </div>
+
+      <div class="px-panel-inset p-3.5 space-y-1.5 text-xs sm:text-sm text-indigo-100">
+        <div class="font-bold text-amber-300">Что делают кнопки:</div>
+        <ul class="space-y-1">
+          <li><strong>📚 Колоды и «＋ Добавить слово»</strong> — создавай разные словари (термины, глаголы) и наполняй их.</li>
+          <li><strong>📦 Загрузить словарь / глаголы</strong> — быстрый старт с готовыми наборами слов.</li>
+          <li><strong>🎯 Соло-мэтч и ⚔️ Баттлы</strong> — тренируйся один (от 10 слов) или соревнуйся с ботом (от 20 слов).</li>
+          <li><strong>🧪 🛡️ 🔀 Инвентарь</strong> — в бою лечит сердечко, ставит щит от ошибки или меняет пару.</li>
+          <li><strong>🛒 Магазин и 🎨 Кастомизация</strong> — покупай шмот и стили меню за XP и наряжай героя.</li>
+          <li><strong>🗺️ Кампания</strong> — поход по этапам со словами из всех словарей без повторений.</li>
+          <li><strong>🏅 Достижения</strong> — награды за слова, победы, стрик и покупки.</li>
+        </ul>
+      </div>
+
+      <button id="btn-start-welcome" type="button" class="px-btn w-full py-3 bg-indigo-600/75 hover:bg-indigo-500/85 text-white font-bold text-sm sm:text-base">
+        Вперёд, в приключение!
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT WORD -->
+  <div id="word-modal" class="hidden fixed inset-0 z-40 bg-sky-950/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="px-panel w-full sm:max-w-md p-5 space-y-4 animate-pop">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="font-pixel-title text-base sm:text-lg text-amber-300">Добавить слово</h3>
+        <button id="btn-close-modal" type="button" class="text-indigo-200 hover:text-white p-1 font-bold">✕</button>
+      </div>
+
+      <form id="word-form" class="space-y-3.5" novalidate>
+        <input type="hidden" id="edit-word-id" value="" />
+        <div>
+          <label for="input-term" class="block text-xs sm:text-sm font-semibold text-indigo-100 mb-1">Слово или короткая фраза *</label>
+          <input id="input-term" type="text" placeholder="Например: resilient" class="w-full px-3.5 py-2.5 bg-sky-950/45 border border-white/15 rounded-xl text-white placeholder-indigo-300/50 text-sm focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div>
+          <label for="input-clue" class="block text-xs sm:text-sm font-semibold text-indigo-100 mb-1">Перевод и описание *</label>
+          <textarea id="input-clue" rows="3" placeholder="Например: устойчивый, быстро восстанавливающийся после трудностей" class="w-full px-3.5 py-2.5 bg-sky-950/45 border border-white/15 rounded-xl text-white placeholder-indigo-300/50 text-sm focus:outline-none focus:border-amber-400 resize-none"></textarea>
+        </div>
+
+        <div id="form-warning" class="hidden text-xs sm:text-sm font-medium text-amber-200 bg-[#3a2a0a] border border-white/15 rounded-xl px-3 py-2"></div>
+        <div id="form-error" class="hidden text-xs sm:text-sm font-medium text-rose-200 bg-[#3d111a] border border-white/15 rounded-xl px-3 py-2"></div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-1">
+          <button id="btn-cancel-modal" type="button" class="px-btn px-4 py-2 bg-sky-700/45 hover:bg-sky-600/55 text-slate-100 text-sm font-bold">
+            Отмена
+          </button>
+          <button id="btn-save-word" type="submit" class="px-btn px-5 py-2 bg-indigo-600/75 hover:bg-indigo-500/85 text-white text-sm font-bold">
+            Сохранить
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE / RENAME DECK -->
+  <div id="deck-modal" class="hidden fixed inset-0 z-40 bg-sky-950/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="px-panel w-full sm:max-w-md p-5 space-y-4 animate-pop">
+      <div class="flex items-center justify-between">
+        <h3 id="deck-modal-title" class="font-pixel-title text-base text-amber-300">Новая колода</h3>
+        <button id="btn-close-deck-modal" type="button" class="text-indigo-200 hover:text-white p-1 font-bold">✕</button>
+      </div>
+      <form id="deck-form" class="space-y-3.5" novalidate>
+        <input type="hidden" id="edit-deck-id" value="" />
+        <div>
+          <label for="input-deck-name" class="block text-xs sm:text-sm font-semibold text-indigo-100 mb-1">Название колоды *</label>
+          <input id="input-deck-name" type="text" placeholder="Например: Неправильные глаголы" class="w-full px-3.5 py-2.5 bg-sky-950/45 border border-white/15 rounded-xl text-white placeholder-indigo-300/50 text-sm focus:outline-none focus:border-amber-400" />
+        </div>
+        <div id="deck-form-error" class="hidden text-xs sm:text-sm font-medium text-rose-200 bg-[#3d111a] border border-white/15 rounded-xl px-3 py-2"></div>
+        <div class="flex items-center justify-end gap-2.5 pt-1">
+          <button id="btn-cancel-deck-modal" type="button" class="px-btn px-4 py-2 bg-sky-700/45 hover:bg-sky-600/55 text-slate-100 text-sm font-bold">Отмена</button>
+          <button id="btn-save-deck" type="submit" class="px-btn px-5 py-2 bg-indigo-600/75 hover:bg-indigo-500/85 text-white text-sm font-bold">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM DELETE -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-40 bg-sky-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="px-panel w-full max-w-sm p-5 space-y-4 animate-pop">
+      <h3 class="font-pixel-title text-xs sm:text-sm text-rose-300">Удалить слово?</h3>
+      <p class="text-sm text-indigo-100">
+        Вы уверены, что хотите удалить «<strong id="delete-word-name" class="text-amber-300 wrap-anywhere"></strong>» из словаря?
+      </p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="btn-cancel-delete" type="button" class="px-btn px-4 py-2 bg-sky-700/45 hover:bg-sky-600/55 text-slate-100 text-sm font-bold">Отмена</button>
+        <button id="btn-confirm-delete" type="button" class="px-btn px-4 py-2 bg-rose-600/75 hover:bg-rose-500/85 text-white text-sm font-bold">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+
+  <script src="data/dictionaries.js"></script>
+  <script src="data/catalog.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
